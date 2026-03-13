@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="pt-pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TOEFL Practice: Build a Sentence</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .word-chip {
+            transition: all 0.2s ease;
+            cursor: pointer;
+            user-select: none;
+        }
+        .word-chip:hover {
+            transform: translateY(-2px);
+        }
+        .word-chip.selected {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+        .drop-slot {
+            min-height: 52px;
+            display: inline-flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding: 4px 0;
+            width: 100%;
+        }
+        .placeholder-dash {
+            width: 80px;
+            height: 2px;
+            background-color: #cbd5e1;
+            margin-top: 32px;
+            position: relative;
+        }
+        .placeholder-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            height: 40px;
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen font-sans text-slate-800">
+
+    <div id="app" class="max-w-3xl mx-auto px-4 py-8">
+        <!-- Cabeçalho -->
+        <header class="mb-8 text-center">
+            <h1 class="text-3xl font-bold text-indigo-700 mb-2">TOEFL Prep</h1>
+            <p class="text-slate-600 font-medium">Tarefa: Build a Sentence</p>
+        </header>
+
+        <!-- Cartão Principal do Exercício -->
+        <main class="bg-white rounded-2xl shadow-xl p-6 md:p-8 border border-slate-200">
+            <!-- Barra de Progresso -->
+            <div class="mb-6">
+                <div class="flex justify-between text-sm mb-2 text-slate-500 font-medium">
+                    <span id="progress-text">Questão 1 de 10</span>
+                    <span id="score-text">Pontos: 0</span>
+                </div>
+                <div class="w-full bg-slate-100 rounded-full h-2">
+                    <div id="progress-bar" class="bg-indigo-500 h-2 rounded-full transition-all duration-500" style="width: 10%"></div>
+                </div>
+            </div>
+
+            <!-- Área do Diálogo -->
+            <div id="exercise-content" class="fade-in">
+                <div class="space-y-6">
+                    <!-- Diálogo -->
+                    <div class="space-y-4">
+                        <div class="flex items-start gap-3">
+                            <div class="bg-indigo-100 text-indigo-700 w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 font-bold">1</div>
+                            <p id="speaker-1" class="bg-indigo-50 p-4 rounded-lg rounded-tl-none italic text-slate-700 flex-grow"></p>
+                        </div>
+                        <div class="flex items-start gap-3">
+                            <div class="bg-emerald-100 text-emerald-700 w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 font-bold">2</div>
+                            <div class="flex-grow">
+                                <div class="bg-emerald-50 p-4 rounded-lg rounded-tl-none leading-loose">
+                                    <span id="response-start" class="font-medium mr-1 text-lg"></span>
+                                    <div id="sentence-target" class="drop-slot my-4 min-h-[60px]">
+                                        <!-- Palavras selecionadas e traços aparecerão aqui -->
+                                    </div>
+                                    <span id="response-end" class="font-medium text-lg"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Banco de Palavras -->
+                    <div class="mt-8 bg-slate-50 p-4 rounded-xl border border-slate-100">
+                        <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-4 flex items-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7" />
+                            </svg>
+                            Banco de Palavras:
+                        </p>
+                        <div id="word-bank" class="flex flex-wrap gap-2">
+                            <!-- Opções de palavras virão via JS -->
+                        </div>
+                        <p class="text-xs text-slate-400 mt-4 italic">* Lembre-se: use apenas as palavras necessárias. Uma delas é uma armadilha.</p>
+                    </div>
+
+                    <!-- Ações -->
+                    <div class="flex gap-3 pt-6 border-t border-slate-100">
+                        <button id="btn-clear" class="px-6 py-3 border border-slate-300 rounded-xl font-semibold text-slate-600 hover:bg-slate-50 transition-colors">Limpar Tudo</button>
+                        <button id="btn-check" class="flex-grow px-6 py-3 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 shadow-md shadow-indigo-200 transition-all">Verificar Resposta</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Feedback de Resultado (Oculto por defeito) -->
+            <div id="feedback" class="hidden mt-6 p-4 rounded-xl text-center font-bold"></div>
+        </main>
+
+        <!-- Ecrã de Resultados Finais (Oculto) -->
+        <div id="final-screen" class="hidden bg-white rounded-2xl shadow-xl p-12 text-center border border-slate-200 fade-in">
+            <h2 class="text-4xl font-black text-indigo-600 mb-4">Resultado Final</h2>
+            <p class="text-xl text-slate-600 mb-8">Concluiu o treino de construção de frases com sucesso.</p>
+            <div class="text-6xl font-bold text-slate-800 mb-8" id="final-score">0 / 10</div>
+            <button onclick="location.reload()" class="px-8 py-3 bg-indigo-600 text-white rounded-full font-bold hover:bg-indigo-700 shadow-lg transition-all">Recomeçar Exercício</button>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            {
+                s1: "I missed the deadline to submit the essay for Professor Smith's class.",
+                rStart: "You should",
+                rEnd: "an extension.",
+                options: ["to ask", "immediately", "email him", "asking", "for"],
+                answer: ["email him", "immediately", "to ask", "for"],
+                distractor: "asking"
+            },
+            {
+                s1: "Do you know if the cafeteria is still serving breakfast?",
+                rStart: "I think",
+                rEnd: "ten thirty.",
+                options: ["serving", "they", "to serve", "breakfast at", "stop"],
+                answer: ["they", "stop", "serving", "breakfast at"],
+                distractor: "to serve"
+            },
+            {
+                s1: "The heater in my dorm room is making a really weird noise.",
+                rStart: "You should",
+                rEnd: "as soon as possible.",
+                options: ["it", "the maintenance office", "contact", "to fix", "fixing"],
+                answer: ["contact", "the maintenance office", "to fix", "it"],
+                distractor: "fixing"
+            },
+            {
+                s1: "I really want to take the advanced photography course this semester.",
+                rStart: "But",
+                rEnd: "first?",
+                options: ["to complete", "don't you", "completing", "the beginner course", "need"],
+                answer: ["don't you", "need", "to complete", "the beginner course"],
+                distractor: "completing"
+            },
+            {
+                s1: "Are you going to the campus gym after our chemistry lab?",
+                rStart: "No,",
+                rEnd: "this afternoon.",
+                options: ["playing", "tennis with Sarah", "I am", "to play", "planning"],
+                answer: ["I am", "planning", "to play", "tennis with Sarah"],
+                distractor: "playing"
+            },
+            {
+                s1: "The bus is running late and I'm going to miss my presentation!",
+                rStart: "Why",
+                rEnd: "instead?",
+                options: ["a taxi", "sharing", "don't we", "share", "to the campus"],
+                answer: ["don't we", "share", "a taxi", "to the campus"],
+                distractor: "sharing"
+            },
+            {
+                s1: "Do we need to buy tickets for the outdoor music festival?",
+                rStart: "Actually,",
+                rEnd: "students.",
+                options: ["to all", "for all", "completely free", "the entrance", "is"],
+                answer: ["the entrance", "is", "completely free", "for all"],
+                distractor: "to all"
+            },
+            {
+                s1: "I haven't started my part of the group presentation yet.",
+                rStart: "Well,",
+                rEnd: "tomorrow morning.",
+                options: ["working", "on it", "you had", "before", "to work", "better start"],
+                answer: ["you had", "better start", "working", "on it", "before"],
+                distractor: "to work"
+            },
+            {
+                s1: "I'm feeling nervous about my interview at the engineering firm.",
+                rStart: "Just",
+                rEnd: "during the meeting.",
+                options: ["remember", "your previous", "internship experience", "highlighting", "to highlight"],
+                answer: ["remember", "to highlight", "your previous", "internship experience"],
+                distractor: "highlighting"
+            },
+            {
+                s1: "I don't understand the feedback the professor gave me on my essay.",
+                rStart: "Have",
+                rEnd: "his office hours?",
+                options: ["you considered", "to talk to him", "to go", "during", "going"],
+                answer: ["you considered", "going", "to talk to him", "during"],
+                distractor: "to go"
+            }
+        ];
+
+        let currentQuestion = 0;
+        let selectedWords = [];
+        let score = 0;
+
+        // Elementos do DOM
+        const speaker1El = document.getElementById('speaker-1');
+        const responseStartEl = document.getElementById('response-start');
+        const responseEndEl = document.getElementById('response-end');
+        const wordBankEl = document.getElementById('word-bank');
+        const targetEl = document.getElementById('sentence-target');
+        const btnCheck = document.getElementById('btn-check');
+        const btnClear = document.getElementById('btn-clear');
+        const feedbackEl = document.getElementById('feedback');
+        const progressText = document.getElementById('progress-text');
+        const progressBar = document.getElementById('progress-bar');
+        const scoreText = document.getElementById('score-text');
+        const mainExercise = document.getElementById('exercise-content');
+        const finalScreen = document.getElementById('final-screen');
+        const finalScoreEl = document.getElementById('final-score');
+
+        function loadQuestion() {
+            const q = questions[currentQuestion];
+            selectedWords = [];
+            
+            speaker1El.textContent = q.s1;
+            responseStartEl.textContent = q.rStart;
+            responseEndEl.textContent = q.rEnd;
+            progressText.textContent = `Questão ${currentQuestion + 1} de ${questions.length}`;
+            progressBar.style.width = `${((currentQuestion + 1) / questions.length) * 100}%`;
+            
+            wordBankEl.innerHTML = '';
+            feedbackEl.classList.add('hidden');
+            btnCheck.textContent = "Verificar Resposta";
+            btnCheck.disabled = false;
+
+            const shuffled = [...q.options].sort(() => Math.random() - 0.5);
+            shuffled.forEach(word => {
+                const btn = document.createElement('button');
+                btn.className = "word-chip bg-white border-2 border-slate-200 px-4 py-2 rounded-lg font-medium hover:border-indigo-400 hover:shadow-sm transition-all";
+                btn.textContent = word;
+                btn.onclick = () => addWord(word, btn);
+                wordBankEl.appendChild(btn);
+            });
+
+            renderTarget();
+        }
+
+        function addWord(word, btnElement) {
+            const q = questions[currentQuestion];
+            if (selectedWords.length >= q.answer.length) return;
+            if (selectedWords.some(sw => sw.el === btnElement)) return;
+            
+            selectedWords.push({word, el: btnElement});
+            btnElement.classList.add('selected');
+            btnElement.classList.replace('bg-white', 'bg-slate-100');
+            
+            renderTarget();
+        }
+
+        function removeWord(index) {
+            const item = selectedWords[index];
+            item.el.classList.remove('selected');
+            item.el.classList.replace('bg-slate-100', 'bg-white');
+            selectedWords.splice(index, 1);
+            renderTarget();
+        }
+
+        function renderTarget() {
+            targetEl.innerHTML = '';
+            const q = questions[currentQuestion];
+            const totalSlots = q.answer.length;
+
+            for (let i = 0; i < totalSlots; i++) {
+                const container = document.createElement('div');
+                container.className = "placeholder-container";
+
+                if (selectedWords[i]) {
+                    const chip = document.createElement('span');
+                    chip.className = "bg-indigo-600 text-white px-3 py-1.5 rounded-lg shadow-sm cursor-pointer hover:bg-indigo-700 animate-in fade-in slide-in-from-bottom-1 duration-200 font-medium whitespace-nowrap";
+                    chip.textContent = selectedWords[i].word;
+                    chip.onclick = () => removeWord(i);
+                    container.appendChild(chip);
+                } else {
+                    const dash = document.createElement('div');
+                    dash.className = "placeholder-dash";
+                    container.appendChild(dash);
+                }
+                targetEl.appendChild(container);
+            }
+        }
+
+        function checkAnswer() {
+            const q = questions[currentQuestion];
+            
+            if (selectedWords.length < q.answer.length) {
+                feedbackEl.textContent = "Preencha todos os espaços antes de verificar.";
+                feedbackEl.className = "mt-6 p-4 rounded-xl text-center font-bold bg-amber-50 text-amber-700";
+                feedbackEl.classList.remove('hidden');
+                return;
+            }
+
+            const userString = selectedWords.map(sw => sw.word).join(' ');
+            const correctString = q.answer.join(' ');
+
+            feedbackEl.classList.remove('hidden');
+
+            if (userString === correctString) {
+                score++;
+                scoreText.textContent = `Pontos: ${score}`;
+                feedbackEl.textContent = "Correto! Excelente trabalho.";
+                feedbackEl.className = "mt-6 p-4 rounded-xl text-center font-bold bg-green-100 text-green-700 animate-pulse";
+                btnCheck.textContent = "Próxima Questão";
+                btnCheck.onclick = nextQuestion;
+            } else {
+                feedbackEl.textContent = "Incorreto. Verifique a ordem ou a palavra extra.";
+                feedbackEl.className = "mt-6 p-4 rounded-xl text-center font-bold bg-red-100 text-red-700";
+                
+                targetEl.classList.add('animate-bounce');
+                setTimeout(() => targetEl.classList.remove('animate-bounce'), 500);
+            }
+        }
+
+        function nextQuestion() {
+            currentQuestion++;
+            btnCheck.onclick = checkAnswer;
+            if (currentQuestion < questions.length) {
+                loadQuestion();
+            } else {
+                showFinalResults();
+            }
+        }
+
+        function showFinalResults() {
+            mainExercise.classList.add('hidden');
+            document.querySelector('header').classList.add('hidden');
+            document.querySelector('.w-full.bg-slate-100').parentElement.classList.add('hidden');
+            finalScreen.classList.remove('hidden');
+            finalScoreEl.textContent = `${score} / ${questions.length}`;
+        }
+
+        btnClear.onclick = () => {
+            selectedWords = [];
+            document.querySelectorAll('.word-chip').forEach(btn => {
+                btn.classList.remove('selected');
+                btn.classList.replace('bg-slate-100', 'bg-white');
+            });
+            renderTarget();
+            feedbackEl.classList.add('hidden');
+        };
+
+        btnCheck.onclick = checkAnswer;
+
+        window.onload = loadQuestion;
+    </script>
+</body>
+</html>
